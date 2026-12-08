@@ -33,6 +33,11 @@ function App(){
   if(authUserIdRef.current!==requestUserId)return;
   setAdmin({users,posts:allp,settings:s.data||{categories:[]},audit:a.data||[],history:m.data||[],announcements:n.data||[],support:h.data||[],metrics:{users:users.length,creators:users.filter(x=>x.role==='CREATOR').length,pendingCreators:users.filter(x=>x.role==='CREATOR'&&x.approval_status==='PENDING'&&x.email_verified).length,pendingPosts:allp.filter(x=>x.status==='PENDING').length,published:allp.filter(x=>x.status==='PUBLISHED').length,posts:allp.length}});
  },[]);
+ function handleAdminLoadError(error, requestUserId=authUserIdRef.current){
+  if(!requestUserId||authUserIdRef.current!==requestUserId)return;
+  if(authRecoveryRef.current&&/permission denied for function bwm_admin_list_profiles/i.test(msg(error)))return;
+  setNotice(msg(error));
+ }
  useEffect(()=>{
   let live=true;
   const recoveryNotice='Supabase is temporarily rate-limiting session refresh. Your saved session is being retained while recovery retries.';
