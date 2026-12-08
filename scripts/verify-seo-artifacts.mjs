@@ -13,6 +13,10 @@ assert.ok(existsSync(join(dist, 'sitemap.xml')), 'sitemap.xml was not copied int
 const homepage = read('index.html');
 assert.match(homepage, /<link rel="canonical" href="https:\/\/novaos-original\.github\.io\/buildwitheli-media\/"\s*\/>?/i, 'Homepage canonical URL is missing or incorrect.');
 assert.match(homepage, /<meta name="robots" content="index,follow/i, 'Homepage must remain indexable.');
+assert.match(homepage, /<main class="seo-fallback"[^>]*>/i, 'Static homepage fallback is missing.');
+assert.match(homepage, /<h1>Independent voices\. Thoughtful stories\.<\/h1>/i, 'Static homepage fallback needs a crawlable H1.');
+assert.doesNotMatch(homepage, /<a[^>]+href=["']\/["']/i, 'Homepage must not link to the GitHub Pages host root.');
+
 
 const preview = read('app.html');
 assert.match(preview, /<meta name="robots" content="noindex,follow"\s*\/>?/i, 'The duplicate platform preview page must not be indexed.');
@@ -39,6 +43,7 @@ for (const location of locations) {
   if (location === site) continue;
   const match = location.match(/^https:\/\/novaos-original\.github\.io\/buildwitheli-media\/story\/([a-z0-9]+(?:-[a-z0-9]+)*-[a-f0-9]{8})\/$/i);
   assert.ok(match, 'Unexpected non-story URL in sitemap: ' + location);
+  assert.ok(homepage.includes('href="' + location + '"'), 'Static homepage fallback must link to every published sitemap story: ' + location);
   const pagePath = 'story/' + match[1] + '/index.html';
   assert.ok(existsSync(join(dist, pagePath)), 'Sitemap story has no generated HTML page: ' + location);
   const article = read(pagePath);
