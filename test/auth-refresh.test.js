@@ -42,3 +42,30 @@ test('unrelated refresh conflict is not rewritten',async()=>{
   const response=await fetcher(refreshUrl);
   assert.equal(response.status,409);
 });
+
+test('stale refresh warning clears after a quiet recovery window',async()=>{
+  const states=[];
+  const fetcher=createAuthFetch(
+    async()=>new Response(JSON.stringify({code:'over_request_rate_limit'}),{status:429}),
+    {recoveryTimeoutMs:10,onRecoveryState:state=>states.push(state)}
+  );
+  const response=await fetcher(refreshUrl);
+  assert.equal(response.status,503);
+  assert.deepEqual(states,['recovering']);
+  await new Promise(resolve=>setTimeout(resolve,25));
+  assert.deepEqual(states,['recovering','idle']);
+});
+
+test('successful refresh clears the recovery warning and cancels its timeout',async()=>{
+  const states=[];
+  let calls=0;
+  const fetcher=createAuthFetch(
+    async()=>new Response('{}',{status:calls++===0?429:200}),
+    {recoveryTimeoutMs:20,onRecoveryState:state=>states.push(state)}
+  );
+  assert.equal((await fetcher(refreshUrl)).status,503);
+  assert.equal((await fetcher(refreshUrl)).status,200);
+  assert.deepEqual(states,['recovering','recovered']);
+  await new Promise(resolve=>setTimeout(resolve,30));
+  assert.deepEqual(states,['recovering','recovered']);
+});
