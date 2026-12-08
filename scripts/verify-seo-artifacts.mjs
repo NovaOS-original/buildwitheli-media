@@ -49,6 +49,8 @@ for (const location of locations) {
   const article = read(pagePath);
   assert.match(article, new RegExp('<link rel="canonical" href="' + location.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"'), 'Story canonical URL does not match its sitemap URL.');
   assert.match(article, /<meta name="robots" content="index,follow">/, 'Published story must be indexable.');
+  const description = article.match(/<meta name="description" content="([^"]*)">/i)?.[1] || '';
+  assert.ok(description.length > 0 && description.length <= 160, 'Published story meta description must be between 1 and 160 characters.');
   assert.match(article, /<script type="application\/ld\+json">/, 'Published story is missing Article structured data.');
 }
 console.log('SEO artifact check passed: ' + locations.length + ' canonical URLs, robots.txt and static story pages verified.');
