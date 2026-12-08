@@ -46,11 +46,8 @@ function readSharedCooldown(key) {
 
   if (until <= Date.now()) {
     memoryCooldowns.delete(key);
-    try {
-      globalThis.localStorage?.removeItem(key);
-    } catch {
-      // The in-memory fallback is still sufficient for this client instance.
-    }
+    // Leave an expired deadline in storage. Removing it can race with another
+    // tab writing a newer cooldown between this read and removeItem().
     return 0;
   }
 
