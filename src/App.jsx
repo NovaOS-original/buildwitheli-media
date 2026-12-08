@@ -35,6 +35,15 @@ function App(){
  },[]);
  useEffect(()=>{
   let live=true;
+  const recoveryNotice='Supabase is temporarily rate-limiting session refresh. Your saved session is being retained while recovery retries.';
+  const onRefreshState=event=>{
+   if(event.detail?.state==='recovering'){authRecoveryRef.current=true;setNotice(recoveryNotice);}
+   else if(event.detail?.state==='recovered'||event.detail?.state==='idle'){
+    authRecoveryRef.current=false;
+    setNotice(current=>current===recoveryNotice?'':current);
+   }
+  };
+  window.addEventListener(RECOVERY_EVENT,onRefreshState);
   const clearTimers=()=>{for(const timer of authTimersRef.current)clearTimeout(timer);authTimersRef.current.clear();};
   const applySignedOut=event=>{
    authUserIdRef.current=null;profileRequestRef.current++;loadedProfileUserIdRef.current=null;profileLoadUserIdRef.current=null;
@@ -78,7 +87,7 @@ function App(){
   };
  },[loadProfile,loadPublic]);
  useEffect(()=>{if(authReady&&profileReady&&user&&view==='creator')loadCreator().catch(e=>setNotice(msg(e)));},[authReady,profileReady,user,view,loadCreator]);
- useEffect(()=>{if(authReady&&profileReady&&user&&owner&&view==='admin')loadAdmin().catch(e=>setNotice(msg(e)));},[authReady,profileReady,user,owner,view,loadAdmin]);
+ useEffect(()=>{if(authReady&&profileReady&&user&&owner&&view==='admin')loadAdmin().catch(e=>handleAdminLoadError(e,user.id));},[authReady,profileReady,user,owner,view,loadAdmin]);
  async function authSubmit(e){e.preventDefault();if(authActionRef.current)return;if((mode==='register'||mode==='update')&&!strongPassword(password)){setNotice('Use at least 12 characters with uppercase and lowercase letters, a number and a symbol.');return;}if(mode==='register'&&!termsAccepted){setNotice('Please agree to the Terms & Conditions and Privacy Policy to create an account.');return;}authActionRef.current=true;setBusy(true);setNotice('');try{if(mode==='register'){if(name.trim().length<2)throw Error('Enter your display name.');const r=await supabase.auth.signUp({email:email.trim(),password,options:{data:{display_name:name.trim(),terms_version:'2026-11-22',terms_accepted_at:new Date().toISOString()},emailRedirectTo:APP_URL}});if(r.error)throw r.error;setNotice('Registration received. Verify your email. Your creator application will await Super Admin approval.');}else if(mode==='reset'){const r=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:APP_URL});if(r.error)throw r.error;setNotice('If the account exists, a password reset link has been sent.');}else if(mode==='update'){if(!strongPassword(password))throw Error('Use at least 12 characters with uppercase and lowercase letters, a number and a symbol.');const r=await supabase.auth.updateUser({password});if(r.error)throw r.error;setPassword('');setMode('login');setNotice('Password updated. Sign in with your new password.');}else{const r=await supabase.auth.signInWithPassword({email:email.trim(),password});if(r.error)throw r.error;setNotice('Signed in successfully.');}}catch(e){setNotice(authError(e));}finally{authActionRef.current=false;setBusy(false);}}
  async function resendVerification(){if(!email.trim()){setNotice('Enter the email address you used to register first.');return;}setBusy(true);setNotice('');try{const r=await supabase.auth.resend({type:'signup',email:email.trim(),options:{emailRedirectTo:APP_URL}});if(r.error)throw r.error;setNotice('A new verification email has been requested. Check your inbox and spam folder.');}catch(e){setNotice(authError(e));}finally{setBusy(false);}}
  async function saveProfile(e){e.preventDefault();const f=new FormData(e.currentTarget),r=await supabase.from('bwm_profiles').update({display_name:String(f.get('display_name')).trim(),bio:String(f.get('bio')||'').trim(),website:String(f.get('website')||'').trim()}).eq('id',user.id);if(r.error){setNotice(msg(r.error));return;}await loadCreator();setNotice('Profile saved.');}
