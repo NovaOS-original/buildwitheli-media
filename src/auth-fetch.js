@@ -1,4 +1,5 @@
 const RECOVERY_EVENT = 'bwm:auth-refresh-state';
+const DEFAULT_RECOVERY_NOTICE_TIMEOUT_MS = 20000;
 
 function notify(state) {
   if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
@@ -32,16 +33,38 @@ async function isConcurrentRefreshConflict(response) {
 }
 
 /**
- * Supabase Auth currently treats a 429 refresh response as a rejected
- * credential in some SDK paths and can clear an otherwise valid stored
- * session. A 429 means the IP rate limiter rejected the request before the
- * refresh token was evaluated. Convert only transient refresh-grant failures
- * into a retryable 503 so the SDK backs off without deleting the session.
- * Password sign-in and all non-refresh endpoints keep their original status.
+ * Supabase Auth can reject a refresh request with a 429 before evaluating the
+ * refresh token. Convert only transient refresh-grant failures into a retryable
+ * 503 so the SDK can back off without deleting the saved session.
+ *
+ * Recovery notices are cleared after a quiet period when the SDK does not
+ * make another refresh attempt, and immediately after a successful refresh.
  */
-export function createAuthFetch(fetchImpl = globalThis.fetch) {
+export function createAuthFetch(fetchImpl = globalThis.fetch, options = {}) {
   if (typeof fetchImpl !== 'function') throw new TypeError('A fetch implementation is required.');
+  const configuredTimeout = Number(options.recoveryTimeoutMs);
+  const recoveryTimeoutMs = Number.isFinite(configuredTimeout) && configuredTimeout >= 0
+    ? configuredTimeout
+    : DEFAULT_RECOVERY_NOTICE_TIMEOUT_MS;
+  const onRecoveryState = typeof options.onRecoveryState === 'function' ? options.onRecoveryState : null;
   let recovering = false;
+  let recoveryTimer = null;
+
+  const emitRecoveryState = state => {
+    notify(state);
+    try {
+      onRecoveryState?.(state);
+    } catch {
+      // Observability callbacks must never interrupt authentication.
+    }
+  };
+
+  const clearRecoveryTimer = () => {
+    if (recoveryTimer !== null) {
+      clearTimeout(recoveryTimer);
+      recoveryTimer = null;
+    }
+  };
 
   return async function authSafeFetch(input, init) {
     const refreshRequest = isRefreshRequest(input);
@@ -55,8 +78,17 @@ export function createAuthFetch(fetchImpl = globalThis.fetch) {
     if (retryable) {
       if (!recovering) {
         recovering = true;
-        notify('recovering');
+        emitRecoveryState('recovering');
       }
+      clearRecoveryTimer();
+      recoveryTimer = setTimeout(() => {
+        recovering = false;
+        recoveryTimer = null;
+        emitRecoveryState('idle');
+      }, recoveryTimeoutMs);
+      // Node-based tests should not wait for this browser-facing UI timeout.
+      recoveryTimer?.unref?.();
+
       const headers = new Headers(response.headers);
       headers.set('content-type', 'application/json');
       return new Response(
@@ -66,8 +98,9 @@ export function createAuthFetch(fetchImpl = globalThis.fetch) {
     }
 
     if (recovering && response.ok) {
+      clearRecoveryTimer();
       recovering = false;
-      notify('recovered');
+      emitRecoveryState('recovered');
     }
     return response;
   };

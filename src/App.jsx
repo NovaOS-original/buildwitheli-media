@@ -35,7 +35,8 @@ function App(){
  },[]);
  useEffect(()=>{
   let live=true;
-  const onRefreshState=event=>{if(event.detail?.state==='recovering')setNotice('Your session is temporarily reconnecting. Keep this page open; you do not need to sign in again.');else if(event.detail?.state==='recovered')setNotice(current=>current==='Your session is temporarily reconnecting. Keep this page open; you do not need to sign in again.'?'':current);};
+  const recoveryNotice='Your session is temporarily reconnecting. Keep this page open; you do not need to sign in again.';
+  const onRefreshState=event=>{if(event.detail?.state==='recovering')setNotice(recoveryNotice);else if(event.detail?.state==='recovered'||event.detail?.state==='idle')setNotice(current=>current===recoveryNotice?'':current);};
   window.addEventListener(RECOVERY_EVENT,onRefreshState);
   const clearTimers=()=>{for(const timer of authTimersRef.current)clearTimeout(timer);authTimersRef.current.clear();};
   const applySignedOut=event=>{
@@ -132,7 +133,7 @@ function App(){
  {adminTab==='settings'&&<div className="panel"><h2>Publish announcement</h2><form className="editor-form compact" onSubmit={announce}><label>Title<input name="title" required minLength="3" maxLength="100"/></label><label>Message<textarea name="body" required minLength="5" maxLength="1000" rows="3"/></label><button className="btn primary">Publish announcement</button></form><h3>Recent announcements</h3>{admin.announcements.map(a=><div className="announcement-row" key={a.id}><b>{a.title}</b><p>{a.body}</p><small>{date(a.created_at)}</small></div>)}</div>}</>}</main>}
  {view==='admin'&&(!authReady||(user&&!profileReady))&&<main className="workspace"><div className="empty"><h2>Checking secure administrator session…</h2><p>Please wait while your account permissions are verified.</p></div></main>}
  {view==='admin'&&authReady&&profileReady&&!owner&&<main className="workspace"><div className="empty"><h2>Super Admin access required</h2><p>This area is restricted to the platform owner.</p><button className="btn outline" onClick={()=>setView(user?'creator':'home')}>Go back</button></div></main>}
- {notice&&<div className="toast" role="status">{notice}<button onClick={()=>setNotice('')}>×</button></div>}
+ {notice&&<div className="toast" role="status">{notice}<button type="button" aria-label="Dismiss notification" onClick={()=>setNotice('')}>×</button></div>}
  <footer><a className="brand" href="/" onClick={e=>{e.preventDefault();home();}}><span className="mark">B</span> BUILDWITHELI <b>MEDIA</b></a><span>© {new Date().getFullYear()} BUILDWITHELI MEDIA</span><nav className="footer-legal"><button onClick={()=>openLegal('terms')}>Terms &amp; Conditions</button><button onClick={()=>openLegal('privacy')}>Privacy Policy</button><button onClick={openHelp}>Help &amp; Support</button></nav><span>Independent by nature.</span></footer></div>;
 }
 function embed(raw){try{const u=new URL(raw);if(u.protocol!=='https:')return null;const host=u.hostname.toLowerCase().replace(/^www\./,'');if(host==='youtu.be'){const id=u.pathname.split('/').filter(Boolean)[0];return id&&/^[A-Za-z0-9_-]{6,20}$/.test(id)?'https://www.youtube-nocookie.com/embed/'+id:null;}if(['youtube.com','m.youtube.com','youtube-nocookie.com'].includes(host)){const id=u.searchParams.get('v')||u.pathname.match(/\/(?:embed|shorts)\/([^/?]+)/)?.[1];return id&&/^[A-Za-z0-9_-]{6,20}$/.test(id)?'https://www.youtube-nocookie.com/embed/'+id:null;}if(host==='vimeo.com'||host==='player.vimeo.com'){const id=u.pathname.split('/').filter(Boolean).pop();return id&&/^\d{5,15}$/.test(id)?'https://player.vimeo.com/video/'+id:null;}return null;}catch{return null;}}
