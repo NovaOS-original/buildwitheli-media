@@ -35,7 +35,7 @@ function App(){
  },[]);
  useEffect(()=>{
   let live=true;
-  const const recoveryNotice='Your session is temporarily reconnecting. Keep this page open; you do not need to sign in again.';
+  const recoveryNotice='Your session is temporarily reconnecting. Keep this page open; you do not need to sign in again.';
   const onRefreshState=event=>{if(event.detail?.state==='recovering')setNotice(recoveryNotice);else if(event.detail?.state==='recovered'||event.detail?.state==='idle')setNotice(current=>current===recoveryNotice?'':current);};
   window.addEventListener(RECOVERY_EVENT,onRefreshState);
   const clearTimers=()=>{for(const timer of authTimersRef.current)clearTimeout(timer);authTimersRef.current.clear();};
