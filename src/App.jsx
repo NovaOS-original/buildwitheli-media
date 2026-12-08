@@ -1,7 +1,6 @@
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {supabase} from './supabase.js';
 import {shouldLoadProfileForAuthEvent} from './auth-session.js';
-import {RECOVERY_EVENT} from './auth-fetch.js';
 const APP_URL = 'https://novaos-original.github.io/buildwitheli-media/';
 const date=v=>v?new Date(v).toLocaleDateString('en-GH',{day:'numeric',month:'short',year:'numeric'}):'—';
 const slug=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)+'-'+crypto.randomUUID().slice(0,8);
@@ -35,9 +34,6 @@ function App(){
  },[]);
  useEffect(()=>{
   let live=true;
-  const recoveryNotice='Your session is temporarily reconnecting. Keep this page open; you do not need to sign in again.';
-  const onRefreshState=event=>{if(event.detail?.state==='recovering')setNotice(recoveryNotice);else if(event.detail?.state==='recovered'||event.detail?.state==='idle')setNotice(current=>current===recoveryNotice?'':current);};
-  window.addEventListener(RECOVERY_EVENT,onRefreshState);
   const clearTimers=()=>{for(const timer of authTimersRef.current)clearTimeout(timer);authTimersRef.current.clear();};
   const applySignedOut=event=>{
    authUserIdRef.current=null;profileRequestRef.current++;loadedProfileUserIdRef.current=null;profileLoadUserIdRef.current=null;
@@ -77,7 +73,7 @@ function App(){
   });
   loadPublic().catch(e=>{if(live)setNotice('Stories are temporarily unavailable: '+msg(e));});
   return()=>{
-   live=false;clearTimers();profileRequestRef.current++;profileLoadUserIdRef.current=null;subscription.unsubscribe();window.removeEventListener(RECOVERY_EVENT,onRefreshState);
+   live=false;clearTimers();profileRequestRef.current++;profileLoadUserIdRef.current=null;subscription.unsubscribe();
   };
  },[loadProfile,loadPublic]);
  useEffect(()=>{if(authReady&&profileReady&&user&&view==='creator')loadCreator().catch(e=>setNotice(msg(e)));},[authReady,profileReady,user,view,loadCreator]);
