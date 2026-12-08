@@ -16,21 +16,24 @@ if (!response.ok) throw new Error('Could not fetch published stories for sitemap
 const posts = (await response.json()).filter(post => slugSafe(post.slug));
 
 await rm('public/story', { recursive: true, force: true });
-const urls = [site];
+const urls = [{ loc: site }];
 for (const post of posts) {
   const slug = post.slug;
-  const url = site + 'story/' + encodeURIComponent(slug);
+  const url = site + 'story/' + encodeURIComponent(slug) + '/';
   const title = escapeHtml(post.title || 'BUILDWITHELI MEDIA story');
-  const description = escapeHtml(stripMarkup(post.excerpt || post.body).slice(0, 300) || 'Read this story on BUILDWITHELI MEDIA.');
+  const plainDescription = stripMarkup(post.excerpt || post.body).slice(0, 300) || 'Read this story on BUILDWITHELI MEDIA.';
+  const description = escapeHtml(plainDescription);
   const body = escapeHtml(post.body || '').replace(/\r?\n/g, '<br>');
   const image = post.cover_image_url ? '<meta property="og:image" content="' + escapeHtml(post.cover_image_url) + '">' : '';
-  const date = post.published_at ? new Date(post.published_at).toISOString() : new Date().toISOString();
+  const publishedAt = post.published_at && Number.isFinite(Date.parse(post.published_at))
+    ? new Date(post.published_at).toISOString()
+    : null;
   const article = {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: post.title || 'BUILDWITHELI MEDIA story',
-    description: stripMarkup(post.excerpt || post.body).slice(0, 300),
-    datePublished: date,
+    description: plainDescription,
+    ...(publishedAt ? { datePublished: publishedAt } : {}),
     mainEntityOfPage: url,
     publisher: { '@type': 'Organization', name: 'BUILDWITHELI MEDIA', url: site },
     ...(post.cover_image_url ? { image: [post.cover_image_url] } : {})
@@ -46,11 +49,11 @@ for (const post of posts) {
   const dir = 'public/story/' + slug;
   await mkdir(dir, { recursive: true });
   await writeFile(dir + '/index.html', html);
-  urls.push(url);
+  urls.push({ loc: url, lastmod: publishedAt });
 }
 const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  urls.map(url => '  <url><loc>' + escapeHtml(url) + '</loc></url>').join('\n') +
+  urls.map(({ loc, lastmod }) => '  <url><loc>' + escapeHtml(loc) + '</loc>' + (lastmod ? '<lastmod>' + lastmod + '</lastmod>' : '') + '</url>').join('\n') +
   '\n</urlset>\n';
 await writeFile('public/sitemap.xml', xml);
 console.log('Generated sitemap with ' + urls.length + ' URLs and ' + posts.length + ' published story pages.');
