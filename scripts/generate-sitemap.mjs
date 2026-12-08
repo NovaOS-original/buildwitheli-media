@@ -42,7 +42,13 @@ for (const post of posts) {
   const slug = post.slug;
   const url = site + 'story/' + encodeURIComponent(slug) + '/';
   const title = escapeHtml(post.title || 'BUILDWITHELI MEDIA story');
-  const plainDescription = stripMarkup(post.excerpt || post.body).slice(0, 300) || 'Read this story on BUILDWITHELI MEDIA.';
+  const descriptionSource = stripMarkup(post.excerpt || post.body).replace(/\\s+/g, ' ').trim() || 'Read this story on BUILDWITHELI MEDIA.';
+  const descriptionChars = Array.from(descriptionSource);
+  const clippedDescription = descriptionChars.slice(0, 154).join('');
+  const wordBoundary = clippedDescription.lastIndexOf(' ');
+  const plainDescription = descriptionChars.length > 155
+    ? (wordBoundary > 120 ? clippedDescription.slice(0, wordBoundary) : clippedDescription).trimEnd() + '…'
+    : descriptionSource;
   const description = escapeHtml(plainDescription);
   const body = escapeHtml(post.body || '').replace(/\r?\n/g, '<br>');
   const image = post.cover_image_url ? '<meta property="og:image" content="' + escapeHtml(post.cover_image_url) + '">' : '';
