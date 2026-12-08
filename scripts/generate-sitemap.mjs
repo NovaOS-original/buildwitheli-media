@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile, readFile } from 'node:fs/promises';
 
 const site = 'https://novaos-original.github.io/buildwitheli-media/';
 const supabaseUrl = 'https://xtchvetdluriblzyknhp.supabase.co';
@@ -17,6 +17,27 @@ const posts = (await response.json()).filter(post => slugSafe(post.slug));
 
 await rm('public/story', { recursive: true, force: true });
 const urls = [{ loc: site }];
+const fallbackStories = posts.slice(0, 12).map(post => {
+  const url = site + 'story/' + encodeURIComponent(post.slug) + '/';
+  const title = escapeHtml(post.title || 'BUILDWITHELI MEDIA story');
+  const excerpt = escapeHtml(stripMarkup(post.excerpt || post.body).slice(0, 220) || 'Read this story on BUILDWITHELI MEDIA.');
+  return '<li><article><h3><a href="' + url + '">' + title + '</a></h3><p>' + excerpt + '</p><p>' + escapeHtml(post.category || 'Stories') + '</p></article></li>';
+}).join('\n');
+const fallback = `<main class="seo-fallback" aria-label="BUILDWITHELI MEDIA homepage">
+  <header><a class="seo-brand" href="${site}">BUILDWITHELI MEDIA</a></header>
+  <section>
+    <p class="seo-eyebrow">THE CREATOR JOURNAL</p>
+    <h1>Independent voices. Thoughtful stories.</h1>
+    <p class="seo-intro">A home for original perspectives, useful ideas and video stories from creators building something meaningful. Read approved articles and vlogs, discover Ghanaian creators, and share original perspectives.</p>
+    <h2>Latest approved stories</h2>
+    ${fallbackStories ? '<ul>' + fallbackStories + '</ul>' : '<p>New stories from independent creators will appear here after editorial approval.</p>'}
+  </section>
+</main>`;
+const indexHtml = await readFile('index.html', 'utf8');
+const marker = /<!-- SEO_FALLBACK_START -->[\s\S]*?<!-- SEO_FALLBACK_END -->/;
+if (!marker.test(indexHtml)) throw new Error('Homepage SEO fallback markers are missing from index.html.');
+await writeFile('index.html', indexHtml.replace(marker, '<!-- SEO_FALLBACK_START -->\n' + fallback + '\n<!-- SEO_FALLBACK_END -->'));
+
 for (const post of posts) {
   const slug = post.slug;
   const url = site + 'story/' + encodeURIComponent(slug) + '/';
@@ -56,4 +77,4 @@ const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
   urls.map(({ loc, lastmod }) => '  <url><loc>' + escapeHtml(loc) + '</loc>' + (lastmod ? '<lastmod>' + lastmod + '</lastmod>' : '') + '</url>').join('\n') +
   '\n</urlset>\n';
 await writeFile('public/sitemap.xml', xml);
-console.log('Generated sitemap with ' + urls.length + ' URLs and ' + posts.length + ' published story pages.');
+console.log('Generated sitemap with ' + urls.length + ' URLs and ' + posts.length + ' published story pages, plus a static homepage fallback.');
