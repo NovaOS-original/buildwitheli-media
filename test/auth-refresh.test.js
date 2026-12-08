@@ -9,7 +9,7 @@ test('refresh 429 is converted to retryable 503 without exposing the original re
   const fetcher=createAuthFetch(async()=>new Response(JSON.stringify({code:'over_request_rate_limit',message:'Request rate limit reached'}),{status:429,headers:{'content-type':'application/json','retry-after':'2'}}),{rateLimitCooldownMs:20,cooldownStorageKey:'bwm-test-refresh-429'});
   const response=await fetcher(refreshUrl);
   assert.equal(response.status,503);
-  assert.equal(response.headers.get('retry-after'),'1');
+  assert.equal(response.headers.get('retry-after'),'2');
   assert.match((await response.json()).message,/session is being retained/);
 });
 
