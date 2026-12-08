@@ -10,6 +10,7 @@
     "dev": "vite --host 0.0.0.0",
     "dev:web": "vite --host 0.0.0.0",
     "build": "vite build",
+    "postbuild": "node scripts/verify-seo-artifacts.mjs",
     "start": "vite preview --host 0.0.0.0",
     "test": "node --test",
     "prebuild": "node scripts/generate-sitemap.mjs"
