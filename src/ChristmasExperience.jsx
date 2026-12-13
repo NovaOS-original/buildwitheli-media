@@ -39,6 +39,7 @@ export function ChristmasRibbon({visible=true}){
 }
 
 export function ChristmasSpotlight({onJoin}){
+  if(new Date().getMonth()!==11)return null;
   return <section className="christmas-spotlight" aria-labelledby="christmas-spotlight-title">
     <div className="christmas-copy">
       <div className="eyebrow">A SEASONAL CREATOR CHALLENGE</div>
