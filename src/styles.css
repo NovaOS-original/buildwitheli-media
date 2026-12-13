@@ -146,3 +146,61 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Christmas Edition — seasonal public-homepage enhancements */
+.christmas-ribbon{
+  position:relative;z-index:31;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  margin:0 0 10px;padding:13px 17px;border:1px solid rgba(237,197,120,.3);border-radius:0 0 12px 12px;
+  background:linear-gradient(105deg,rgba(15,63,43,.96),rgba(91,26,38,.96));box-shadow:0 12px 35px rgba(0,0,0,.18)
+}
+.christmas-ribbon-copy{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.christmas-ribbon-copy .christmas-kicker{color:#f0d79d;font-size:9px;font-weight:850;letter-spacing:.16em}
+.christmas-ribbon-copy strong{color:#fff8e9;font-size:13px;letter-spacing:.01em}
+.christmas-snow-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 13px;
+  border:1px solid rgba(255,244,221,.3);border-radius:999px;background:rgba(255,255,255,.08);color:#fff8e9;
+  font:inherit;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.christmas-snow-toggle:hover,.christmas-snow-toggle:focus-visible{border-color:#f0d79d;background:rgba(255,255,255,.15);outline-offset:3px}
+.christmas-snow-toggle span{font-size:15px;color:#f0d79d}
+.christmas-snow{position:fixed;inset:0;z-index:24;overflow:hidden;pointer-events:none}
+.christmas-flake{position:absolute;top:-8vh;color:#fff;opacity:.62;text-shadow:0 0 10px rgba(255,255,255,.4);animation-name:christmas-fall;animation-timing-function:linear;animation-iteration-count:infinite}
+@keyframes christmas-fall{0%{transform:translate3d(0,-8vh,0) rotate(0deg)}100%{transform:translate3d(28px,112vh,0) rotate(260deg)}}
+.christmas-spotlight{
+  position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(230px,.7fr);
+  gap:28px;align-items:center;overflow:hidden;margin:0 0 76px;padding:clamp(24px,4vw,44px);
+  border:1px solid rgba(226,185,116,.25);border-radius:18px;
+  background:radial-gradient(circle at 82% 18%,rgba(198,157,80,.15),transparent 32%),linear-gradient(120deg,#102f25 0%,#17251f 47%,#421b27 100%);
+  box-shadow:0 20px 60px rgba(0,0,0,.22)
+}
+.christmas-spotlight:before{content:"";position:absolute;z-index:-1;inset:0;opacity:.13;pointer-events:none;
+  background-image:radial-gradient(#fff 1px,transparent 1px);background-size:28px 28px}
+.christmas-copy .eyebrow{color:#f0d79d}
+.christmas-copy h2{max-width:650px;margin:14px 0 13px;color:#fff8e9;font-size:clamp(28px,4vw,45px);line-height:1.06;letter-spacing:-.055em}
+.christmas-copy>p{max-width:620px;color:#e0e5dc;font-size:13px;line-height:1.8}
+.christmas-prompts{display:flex;gap:8px;flex-wrap:wrap;margin:19px 0 22px}
+.christmas-prompts span{padding:8px 11px;border:1px solid rgba(240,215,157,.3);border-radius:999px;color:#f7e8c6;font-size:10px}
+.christmas-cta{min-height:46px;padding:0 17px;border:1px solid #f0d79d;border-radius:7px;background:#f0d79d;color:#2a1d14;
+  font:inherit;font-size:11px;font-weight:850;cursor:pointer}
+.christmas-cta:hover{background:#ffe8b5;border-color:#ffe8b5}
+.christmas-art{position:relative;display:grid;place-items:center;min-height:220px;border:1px solid rgba(255,255,255,.1);
+  border-radius:15px;background:radial-gradient(circle at 50% 45%,rgba(240,215,157,.18),transparent 56%),rgba(3,19,14,.27)}
+.christmas-art:before,.christmas-art:after{content:"✦";position:absolute;color:#f0d79d;opacity:.8}
+.christmas-art:before{top:22px;left:24%;font-size:25px}
+.christmas-art:after{right:20%;bottom:30px;font-size:18px}
+.christmas-tree{font-size:clamp(90px,12vw,145px);line-height:1;filter:drop-shadow(0 15px 20px rgba(0,0,0,.3));transform:translateY(7px)}
+.christmas-art-caption{position:absolute;bottom:17px;color:#f6e9cf;font-size:9px;font-weight:800;letter-spacing:.2em}
+@media(max-width:760px){
+  .christmas-spotlight{grid-template-columns:1fr;gap:22px;margin-bottom:58px}
+  .christmas-art{min-height:155px}
+  .christmas-tree{font-size:100px}
+}
+@media(max-width:520px){
+  .christmas-ribbon{align-items:flex-start;padding:12px;gap:10px}
+  .christmas-ribbon-copy{display:grid;gap:5px}
+  .christmas-ribbon-copy .christmas-kicker{font-size:8px}
+  .christmas-ribbon-copy strong{font-size:12px}
+  .christmas-snow-toggle{min-height:42px;padding:0 10px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .christmas-flake{animation:none;display:none}
+}
