@@ -13,5 +13,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
       - run: npm test
       - run: npm run build
