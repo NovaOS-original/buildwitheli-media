@@ -53,8 +53,8 @@ The Supabase URL and publishable key are configured in `src/supabase.js` with op
 ## Additional security hardening
 
 - The public Help form submits only to the `bwm-support-submit` Edge Function. Direct `anon` and `authenticated` INSERT access on `bwm_support_requests` is revoked.
-- Support requests are validated server-side, accept only the published site origin, enforce an eight-kilobyte request limit, include a hidden form honeypot, and are limited to five requests per network fingerprint per UTC hour.
-- Support rate-limit keys are HMAC fingerprints, not stored raw IP addresses. Temporary rate-limit records are removed after two days. Support tickets are deleted by the existing 48-hour retention job.
+- Support requests are validated server-side, accept only the published site origin, enforce an eight-kilobyte request limit, include a hidden form honeypot, and are limited to five requests per network fingerprint in any rolling 60-minute period.
+- Support rate-limit keys are HMAC fingerprints, not stored raw IP addresses. Temporary rate-limit records and support tickets are deleted after 48 hours by cleanup jobs that run every 15 minutes.
 - The main page includes a restrictive Content Security Policy and a strict-origin-when-cross-origin referrer policy. GitHub Pages does not let this repository set arbitrary response headers; header-only protections such as HSTS, X-Frame-Options and Permissions-Policy still require a host that supports custom headers.
 - GitHub Actions runs dependency and CodeQL checks. Keep the `main` branch protected with required successful checks in repository Settings; branch protection could not be enabled by the available GitHub connection.
 
