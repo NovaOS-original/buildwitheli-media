@@ -42,6 +42,14 @@ The Supabase URL and publishable key are configured in `src/supabase.js` with op
 - The media bucket is public so published story images can load without sign-in. Do not upload confidential or private documents to it.
 - Tables for future payments/subscriptions and other Nova apps remain closed to direct `anon` and `authenticated` table access unless a specific, reviewed policy is added.
 
+## Defensive security monitoring
+
+- The public HTML contains an inert decoy key and a reserved fake internal API path. Neither is a working credential or used by the application.
+- Requests to the decoy path are handled by the `bwm-honeypot` Supabase Edge Function. It returns a generic 404 and records only the request path/method, truncated user-agent, referrer hostname, header-presence booleans, body size and a keyed HMAC network-source fingerprint.
+- Request bodies are inspected in memory only to detect the exact decoy marker; they are never persisted. Raw IP addresses, passwords, authorization tokens and API key values are not stored.
+- Events are rate-limited to eight per pseudonymous source per minute. An hourly `pg_cron` task deletes events older than 30 days.
+- Only the active Super Admin can read `bwm_security_events`. Anonymous visitors and creators cannot insert, update, delete or read these records. This table and its owner-read policy are separate from creator profiles and publishing permissions.
+
 ## Production safety
 
 - Keep Supabase Auth SMTP settings unchanged unless deliberately planning an email-provider migration.
