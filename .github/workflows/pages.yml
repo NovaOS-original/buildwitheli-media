@@ -22,7 +22,7 @@ jobs:
           node-version: 22
       - run: npm install
       - name: Audit dependencies
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=moderate
       - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
